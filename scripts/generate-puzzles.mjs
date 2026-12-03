@@ -8,14 +8,14 @@
 // pair, and the segment itself is proof the puzzle has at least one valid
 // solution — the player doesn't need to reconstruct our exact route, just
 // any set of non-crossing paths that connects every pair and fills the grid.
-import { writeFileSync } from 'fs';
+import { writeFileSync, readFileSync, existsSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 const EPOCH = '2026-07-27';
-const NUM_DAYS = 171; // through 2027-01-13
+const NUM_DAYS = 171; // default batch size when --to is not given
 
 const PALETTE = [
   { name: 'red', hex: '#f43f5e' },
@@ -208,20 +208,29 @@ function formatDateKey(date) {
   return date.toISOString().slice(0, 10);
 }
 
+// Only ever ADDS dates after the last one in puzzles.json. Existing dates
+// are kept byte-for-byte because they may already have been played.
+// Usage: node scripts/generate-puzzles.mjs [--to=YYYY-MM-DD]
 function main() {
-  const puzzles = {};
-  const start = new Date(`${EPOCH}T00:00:00Z`);
+  const outPath = join(__dirname, '..', 'src', 'data', 'puzzles.json');
+  const puzzles = existsSync(outPath) ? JSON.parse(readFileSync(outPath, 'utf8')) : {};
+  const lastExisting = Object.keys(puzzles).sort().at(-1);
+  const start = new Date(`${lastExisting || EPOCH}T00:00:00Z`);
+  if (lastExisting) start.setUTCDate(start.getUTCDate() + 1);
+  const toArg = process.argv.find((a) => a.startsWith('--to='));
+  const end = toArg
+    ? new Date(`${toArg.slice(5)}T00:00:00Z`)
+    : new Date(start.getTime() + (NUM_DAYS - 1) * 86400000);
 
-  for (let i = 0; i < NUM_DAYS; i++) {
-    const d = new Date(start);
-    d.setUTCDate(d.getUTCDate() + i);
+  let added = 0;
+  for (const d = new Date(start); d <= end; d.setUTCDate(d.getUTCDate() + 1)) {
     const dateKey = formatDateKey(d);
     puzzles[dateKey] = generatePuzzle(dateKey);
+    added++;
   }
 
-  const outPath = join(__dirname, '..', 'src', 'data', 'puzzles.json');
   writeFileSync(outPath, JSON.stringify(puzzles, null, 2));
-  console.log(`Generated ${NUM_DAYS} puzzles -> ${outPath}`);
+  console.log(`Added ${added} puzzles (${formatDateKey(start)} to ${formatDateKey(end)}) -> ${outPath}`);
 }
 
 main();

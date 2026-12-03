@@ -39,7 +39,7 @@ React + Vite · CSS Modules · localStorage · GitHub Pages
 
 ## Puzzles
 
-Puzzles run from **July 27, 2026** through **January 13, 2027** (171 days), stored in `src/data/puzzles.json` keyed by date.
+Puzzles run from **July 27, 2026** through **March 31, 2028** (614 days), stored in `src/data/puzzles.json` keyed by date.
 
 Difficulty follows the day of the week: easiest on Monday, climbing daily, hardest on Sunday, then resetting:
 
