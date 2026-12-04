@@ -13,6 +13,7 @@ import { recordTodayShare, getCompletedTodayCount, shareAllCompleted, TOTAL_GAME
 import { toLeaderboardScore } from './utils/leaderboardScore';
 import { fetchTodayBoard, findMyRow, wouldQualify } from './utils/leaderboard';
 import { IconCheckmark, IconShare, IconBolt, IconLeaderboard } from './components/Icons';
+import { recordHistory } from './lib/history';
 
 const HOW_TO_PLAY_KEY = 'pathways-how-to-play-seen';
 
@@ -60,6 +61,7 @@ export default function App() {
     if (gameStatus === 'won') {
       recordGame(dateKey, elapsedSeconds);
       recordTodayShare('pathways', dateKey, generateShareText());
+      recordHistory('pathways', 'won', toLeaderboardScore(elapsedSeconds).scoreDisplay);
     }
   }, [gameStatus]);
 
