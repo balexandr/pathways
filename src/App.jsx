@@ -16,6 +16,7 @@ import { IconCheckmark, IconShare, IconBolt, IconLeaderboard } from './component
 import { recordHistory } from './lib/history';
 import { formatTime } from './lib/game';
 import Presence from './components/Presence';
+import { haptic } from './utils/haptics';
 
 // Win sheet waits so the board's solve celebration plays first.
 const WIN_SHEET_DELAY = 900;
@@ -82,6 +83,7 @@ export default function App() {
     recordGame(dateKey, elapsedSeconds);
     recordTodayShare('pathways', dateKey, generateShareText());
     recordHistory('pathways', 'won', toLeaderboardScore(elapsedSeconds).scoreDisplay);
+    haptic('success');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [justWon]);
 
