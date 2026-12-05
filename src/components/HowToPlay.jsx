@@ -1,77 +1,93 @@
-import { IconDrag, IconGridFill, IconReroute, IconBolt } from './Icons';
+import Tutorial from './Tutorial';
 import styles from './HowToPlay.module.css';
-import { HOW_TO_PLAY_EXAMPLE } from '../lib/howToPlayExample';
-import { cellKey, buildCellOwner, buildDotColorMap } from '../lib/game';
 
-const { puzzle: EXAMPLE, solution: EXAMPLE_SOLUTION } = HOW_TO_PLAY_EXAMPLE;
-const EXAMPLE_HEX = Object.fromEntries(EXAMPLE.colors.map((c) => [c.id, c.hex]));
-const EXAMPLE_OWNER = buildCellOwner(EXAMPLE_SOLUTION);
-const EXAMPLE_DOTS = buildDotColorMap(EXAMPLE.colors);
-const EXAMPLE_ROWS = Array.from({ length: EXAMPLE.size }, (_, r) =>
-  Array.from({ length: EXAMPLE.size }, (_, c) => ({
-    color: EXAMPLE_HEX[EXAMPLE_OWNER[cellKey([r, c])]],
-    dotColor: EXAMPLE_HEX[EXAMPLE_DOTS[cellKey([r, c])]],
-  }))
-);
+// 3x3 demo boards. Cell centers in a 140px box (44px cells, 4px gap).
+const BLUE = '#3b82f6';
+const ORANGE = '#f97316';
+const C = [22, 70, 118];
+const pts = (cells) => cells.map(([r, c]) => `${C[c]},${C[r]}`).join(' ');
 
-export default function HowToPlay({ onClose }) {
+function Board({ fills = {}, dots, lines, pulse = [] }) {
   return (
-    <div className={styles.overlay} onClick={onClose}>
-      <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
-        <h2 className={styles.title}>How to Play</h2>
-        <p className={styles.intro}>Connect every pair of matching dots with a single line, and fill the entire grid doing it.</p>
-
-        <div className={styles.steps}>
-          <div className={styles.step}>
-            <span className={styles.stepIcon}><IconDrag /></span>
-            <div>
-              <p className={styles.stepTitle}>Drag between matching dots</p>
-              <p className={styles.stepDesc}>Press a colored dot and drag through the grid to its matching dot. Only up/down/left/right moves, no diagonals.</p>
-            </div>
-          </div>
-          <div className={styles.step}>
-            <span className={styles.stepIcon}><IconGridFill /></span>
-            <div>
-              <p className={styles.stepTitle}>Fill every cell</p>
-              <p className={styles.stepDesc}>You haven't solved it until every single cell on the board belongs to a path, not just the pairs connected.</p>
-            </div>
-          </div>
-          <div className={styles.step}>
-            <span className={styles.stepIcon}><IconReroute /></span>
-            <div>
-              <p className={styles.stepTitle}>Paths can't cross</p>
-              <p className={styles.stepDesc}>Drag over another color's line and it gets ripped up so you can reroute through that space, redraw as much as you like.</p>
-            </div>
-          </div>
-          <div className={styles.step}>
-            <span className={styles.stepIcon}><IconBolt /></span>
-            <div>
-              <p className={styles.stepTitle}>No submit button</p>
-              <p className={styles.stepDesc}>The board solves itself the instant every cell is filled and every pair is connected, no need to confirm anything.</p>
-            </div>
-          </div>
-        </div>
-
-        <div className={styles.example}>
-          <p className={styles.exampleLabel}>Solved example</p>
-          <div className={styles.exampleGrid}>
-            {EXAMPLE_ROWS.map((row, r) => (
-              <div key={r} className={styles.exRow}>
-                {row.map(({ color, dotColor }, c) => (
-                  <span key={c} className={styles.exCell} style={{ background: `${color}33`, borderColor: `${color}66` }}>
-                    {dotColor && <span className={styles.exDot} style={{ background: dotColor }} />}
-                  </span>
-                ))}
-              </div>
-            ))}
-          </div>
-          <p className={styles.exampleCaption}>Two colors, every cell filled, no crossings, that's a solve.</p>
-        </div>
-
-        <button className={styles.playButton} onClick={onClose}>
-          Start playing
-        </button>
-      </div>
+    <div className={styles.board}>
+      {Array.from({ length: 9 }, (_, i) => {
+        const key = `${Math.floor(i / 3)},${i % 3}`;
+        const fill = fills[key];
+        return (
+          <span
+            key={key}
+            className={`${styles.cell} ${fill ? fill.cls : ''} ${pulse.includes(key) ? styles.pulse : ''}`}
+            style={fill ? { '--c': fill.color, '--d': fill.delay } : undefined}
+          />
+        );
+      })}
+      <svg className={styles.svg} viewBox="0 0 140 140" aria-hidden="true">{lines}</svg>
+      {dots.map(([r, c, color]) => (
+        <span key={`${r}${c}`} className={styles.dot} style={{ left: C[c], top: C[r], '--c': color }} />
+      ))}
     </div>
   );
+}
+
+const fillPath = (cells, color, start, step, cls) =>
+  Object.fromEntries(cells.map(([r, c], i) => [`${r},${c}`, { color, cls, delay: `${start + i * step}s` }]));
+
+const bluePath = [[0, 0], [0, 1], [0, 2], [1, 2], [2, 2]];
+const orangeLong = [[1, 0], [1, 1], [2, 1], [2, 0]];
+
+function Connect() {
+  const fills = { ...fillPath(bluePath, BLUE, 0.2, 0.22, styles.fillLoop), ...fillPath(orangeLong, ORANGE, 1.5, 0.22, styles.fillLoop) };
+  return (
+    <Board
+      fills={fills}
+      dots={[[0, 0, BLUE], [2, 2, BLUE], [1, 0, ORANGE], [2, 0, ORANGE]]}
+      lines={<>
+        <polyline points={pts(bluePath)} pathLength="1" className={`${styles.line} ${styles.drawA}`} style={{ stroke: BLUE }} />
+        <polyline points={pts(orangeLong)} pathLength="1" className={`${styles.line} ${styles.drawB}`} style={{ stroke: ORANGE }} />
+      </>}
+    />
+  );
+}
+
+function FillEvery() {
+  const fills = {
+    ...fillPath(bluePath, BLUE, 0, 0, ''),
+    '1,0': { color: ORANGE, cls: '', delay: '0s' },
+    '2,0': { color: ORANGE, cls: '', delay: '0s' },
+    '1,1': { color: ORANGE, cls: styles.fillLate, delay: '0s' },
+    '2,1': { color: ORANGE, cls: styles.fillLate, delay: '0.15s' },
+  };
+  return (
+    <Board
+      fills={fills}
+      pulse={['1,1', '2,1']}
+      dots={[[0, 0, BLUE], [2, 2, BLUE], [1, 0, ORANGE], [2, 0, ORANGE]]}
+      lines={<>
+        <polyline points={pts(bluePath)} className={styles.line} style={{ stroke: BLUE }} />
+        <polyline points={pts([[1, 0], [2, 0]])} className={`${styles.line} ${styles.shortcut}`} style={{ stroke: ORANGE }} />
+        <polyline points={pts(orangeLong)} pathLength="1" className={`${styles.line} ${styles.reroute}`} style={{ stroke: ORANGE }} />
+      </>}
+    />
+  );
+}
+
+function NoCross() {
+  return (
+    <Board
+      dots={[[1, 0, BLUE], [1, 2, BLUE], [0, 1, ORANGE], [2, 1, ORANGE]]}
+      lines={<>
+        <polyline points={pts([[1, 0], [1, 2]])} className={`${styles.line} ${styles.ripped}`} style={{ stroke: BLUE }} />
+        <polyline points={pts([[0, 1], [2, 1]])} pathLength="1" className={`${styles.line} ${styles.cutter}`} style={{ stroke: ORANGE }} />
+      </>}
+    />
+  );
+}
+
+export default function HowToPlay({ onClose }) {
+  const cards = [
+    { demo: <Connect />, title: 'Connect the pairs', text: 'Drag each dot to its match.' },
+    { demo: <FillEvery />, title: 'Fill every cell', text: "Connected isn't enough. Cover the whole board." },
+    { demo: <NoCross />, title: 'No crossings', text: 'Draw over a line to reroute it. It solves itself.' },
+  ];
+  return <Tutorial cards={cards} onClose={onClose} />;
 }
