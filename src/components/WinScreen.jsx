@@ -65,18 +65,6 @@ export default function WinScreen({ puzzle, puzzleNumber, elapsedSeconds, interf
   return (
     <div className={`${styles.overlay} ${showContent ? styles.visible : ''}`}>
       <div className={styles.modal}>
-        <div className={styles.sparkContainer} aria-hidden="true">
-          {puzzle.colors.map((color, i) => (
-            <span key={color.id} className={styles.spark} style={{
-              left: `${10 + i * (80 / Math.max(puzzle.colors.length - 1, 1))}%`,
-              top: `${Math.random() * 100}%`,
-              background: color.hex,
-              boxShadow: `0 0 4px ${color.hex}, 0 0 8px ${color.hex}88`,
-              animationDelay: `${Math.random() * 2}s`,
-              animationDuration: `${1.5 + Math.random() * 2}s`,
-            }} />
-          ))}
-        </div>
 
         <div className={styles.resultHeader}>
           <button className={styles.dismissBtn} onClick={onDismiss} aria-label="Close"><IconClose /></button>

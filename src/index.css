@@ -21,7 +21,7 @@
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-xl: 20px;
-  --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
 }
 
 html, body {
@@ -34,29 +34,6 @@ html, body {
   overflow-x: hidden;
 }
 
-/* Printed-circuit-board surface: copper traces running horizontal/vertical
-   with tiny via-dots at their intersections, over a dark solder-mask green,
-   plus a soft blue glow like an active board. */
-body {
-  background-color: #081210;
-  background-image:
-    radial-gradient(ellipse at 50% -10%, rgba(59, 130, 246, 0.12) 0%, transparent 55%),
-    radial-gradient(ellipse at 100% 100%, rgba(217, 119, 87, 0.05) 0%, transparent 45%),
-    radial-gradient(circle at 18px 18px, rgba(154, 224, 191, 0.09) 1.4px, transparent 1.6px),
-    repeating-linear-gradient(
-      0deg,
-      transparent 0px, transparent 35px,
-      rgba(154, 224, 191, 0.035) 35px, rgba(154, 224, 191, 0.035) 36px
-    ),
-    repeating-linear-gradient(
-      90deg,
-      transparent 0px, transparent 35px,
-      rgba(154, 224, 191, 0.035) 35px, rgba(154, 224, 191, 0.035) 36px
-    ),
-    linear-gradient(180deg, #0c1a15 0%, #060d0a 100%);
-  background-size: auto, auto, 36px 36px, auto, auto, auto;
-  background-attachment: fixed;
-}
 
 #root {
   min-height: 100%;
@@ -65,53 +42,12 @@ body {
   align-items: center;
 }
 
-/* A small current pulse travels the circuit traces in straight
-   right-angle hops, echoing the lines a player draws between pairs. */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(circle 50px at 50% 50%, rgba(59, 130, 246, 0.22) 0%, transparent 70%);
-  animation: currentFlow 10s steps(8) infinite;
-  z-index: 0;
-}
-
-@keyframes currentFlow {
-  0%    { transform: translate(-32vw, -24vh); }
-  12.5% { transform: translate(-32vw, 10vh); }
-  25%   { transform: translate(-10vw, 10vh); }
-  37.5% { transform: translate(-10vw, -20vh); }
-  50%   { transform: translate(18vw, -20vh); }
-  62.5% { transform: translate(18vw, 22vh); }
-  75%   { transform: translate(30vw, 22vh); }
-  87.5% { transform: translate(30vw, -8vh); }
-  100%  { transform: translate(-32vw, -24vh); }
-}
-
-/* Ambient pulse, like a board with power running through it */
-body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(ellipse at 50% 0%, rgba(59, 130, 246, 0.07) 0%, transparent 50%);
-  animation: boardPulse 5s ease-in-out infinite;
-  z-index: 0;
-}
-
-@keyframes boardPulse {
-  0%, 100% { opacity: 1; }
-  50%       { opacity: 0.6; }
-}
-
 button {
   font-family: var(--font);
   cursor: pointer;
   border: none;
   outline: none;
 }
-
 
 /* ── Motion (shared across NoodleGames, see noodle_games/MOTION_DESIGN.md) ── */
 :root {

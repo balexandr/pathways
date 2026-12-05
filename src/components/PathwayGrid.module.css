@@ -1,35 +1,13 @@
-/* ── Outer PCB frame ────────────────────────────────────────────── */
+/* ── Board ───────────────────────────────────────────────────────── */
 .boardFrame {
   position: relative;
   margin-top: 10px;
-  padding: 14px;
+  padding: 8px;
   border-radius: 18px;
-
-  /* Copper solder pads at the four corners, like mounting holes on a
-     real circuit board. */
-  background:
-    repeating-linear-gradient(
-      45deg,
-      transparent 0px, transparent 5px,
-      rgba(154, 224, 191, 0.02) 5px, rgba(154, 224, 191, 0.02) 6px
-    ),
-    radial-gradient(circle 2.5px at 7px 7px, rgba(217, 119, 87, 0.55) 0%, transparent 70%),
-    radial-gradient(circle 2.5px at calc(100% - 7px) 7px, rgba(217, 119, 87, 0.55) 0%, transparent 70%),
-    radial-gradient(circle 2.5px at 7px calc(100% - 7px), rgba(217, 119, 87, 0.55) 0%, transparent 70%),
-    radial-gradient(circle 2.5px at calc(100% - 7px) calc(100% - 7px), rgba(217, 119, 87, 0.55) 0%, transparent 70%),
-    linear-gradient(145deg, #17281f 0%, #101e18 45%, #0a1410 100%);
-
-  box-shadow:
-    0 0 0 1px rgba(59, 130, 246, 0.16),
-    0 0 0 3px rgba(10, 22, 17, 0.85),
-    0 0 0 4px rgba(217, 119, 87, 0.12),
-    0 18px 48px rgba(0, 0, 0, 0.7),
-    0 5px 16px rgba(0, 0, 0, 0.42),
-    inset 0 2px 0 rgba(255, 255, 255, 0.06),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.5);
+  background: #0f1c16;
+  border: 1px solid var(--border);
 }
 
-/* ── Playing surface ────────────────────────────────────────────── */
 .gridWrap {
   position: relative;
   width: 100%;
@@ -39,15 +17,6 @@
   touch-action: none;
   border-radius: 10px;
   overflow: hidden;
-
-  background:
-    radial-gradient(ellipse at center, #0f1d17 0%, #0a1611 60%, #060d0a 100%);
-
-  box-shadow:
-    inset 0 3px 14px rgba(0, 0, 0, 0.6),
-    inset 0 -3px 8px rgba(0, 0, 0, 0.4),
-    inset 3px 0 8px rgba(0, 0, 0, 0.3),
-    inset -3px 0 8px rgba(0, 0, 0, 0.3);
 }
 
 /* ── SVG path lines ─────────────────────────────────────────────── */
@@ -83,13 +52,8 @@
   overflow: hidden;
   z-index: 1;
   transition: background 0.15s, border-color 0.15s;
-
-  background: linear-gradient(160deg, #16261f 0%, #101c17 60%, #0c1611 100%);
-  border: 1px solid rgba(59, 130, 246, 0.08);
-  box-shadow:
-    inset 1px 1px 0 rgba(255, 255, 255, 0.04),
-    inset -1px -1px 0 rgba(0, 0, 0, 0.4),
-    inset 0 2px 6px rgba(0, 0, 0, 0.3);
+  background: #172720;
+  border: 1px solid rgba(255, 255, 255, 0.04);
 }
 
 .cellFilled {
@@ -104,18 +68,6 @@
   border-radius: 50%;
   pointer-events: none;
   z-index: 3;
-  animation: dotGlow 2.2s ease-in-out infinite;
-}
-
-/* Glossy highlight overlay so the dot reads as a raised bead/marble
-   rather than a flat painted circle, regardless of its inline color. */
-.dot::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.7) 0%, rgba(255, 255, 255, 0.14) 35%, transparent 62%);
-  mix-blend-mode: screen;
 }
 
 .dotDone {
@@ -128,11 +80,6 @@
   0%   { transform: scale(1); }
   40%  { transform: scale(1.08); }
   100% { transform: scale(1); }
-}
-
-@keyframes dotGlow {
-  0%, 100% { transform: scale(1); }
-  50%       { transform: scale(1.2); }
 }
 
 /* ── Motion: diagonal light wave on solve. Scale only (no translate) so

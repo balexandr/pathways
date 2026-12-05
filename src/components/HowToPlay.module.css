@@ -9,7 +9,7 @@
 
 .cell {
   border-radius: 8px;
-  background: linear-gradient(160deg, #16261f 0%, #101c17 60%, #0c1611 100%);
+  background: #172720;
   border: 1px solid rgba(59, 130, 246, 0.1);
 }
 
@@ -26,7 +26,6 @@
   stroke-width: 7;
   stroke-linecap: round;
   stroke-linejoin: round;
-  filter: drop-shadow(0 0 4px currentColor);
 }
 
 .dot {
@@ -35,8 +34,7 @@
   height: 20px;
   margin: -10px 0 0 -10px;
   border-radius: 999px;
-  background: radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.7), transparent 55%), var(--c);
-  box-shadow: 0 0 10px var(--c);
+  background: var(--c);
 }
 
 /* Card 1: paths draw, cells fill behind the line, loop every 4.5s. */
@@ -63,7 +61,7 @@
 }
 .fillLate[style] { animation: fillLate 4s var(--ease-out) infinite both; animation-delay: var(--d); }
 @keyframes fillLate {
-  0%, 50% { background: linear-gradient(160deg, #16261f 0%, #101c17 60%, #0c1611 100%); border-color: rgba(59, 130, 246, 0.1); }
+  0%, 50% { background: #172720; border-color: rgba(59, 130, 246, 0.1); }
   56%, 92% { background: color-mix(in srgb, var(--c) 18%, #101c17); border-color: color-mix(in srgb, var(--c) 40%, transparent); }
 }
 .shortcut { animation: shortcut 4s linear infinite; }

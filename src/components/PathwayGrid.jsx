@@ -106,7 +106,6 @@ export default function PathwayGrid({
                   style={{
                     stroke: color.hex,
                     opacity: done ? 0.95 : 0.8,
-                    filter: `drop-shadow(0 0 4px ${color.hex}) drop-shadow(0 0 10px ${color.hex}88)`,
                   }}
                 />
               );
@@ -142,7 +141,7 @@ export default function PathwayGrid({
                   {dotColor && (
                     <span
                       className={`${styles.dot} ${done ? styles.dotDone : ''}`}
-                      style={{ background: dotColor.hex, boxShadow: `0 0 10px ${dotColor.hex}, 0 0 20px ${dotColor.hex}55` }}
+                      style={{ background: dotColor.hex }}
                     />
                   )}
                 </div>
