@@ -1,13 +1,21 @@
 import { useState, useEffect } from 'react';
 import { IconClose, IconCheckmark, IconShare, IconTrophy, IconBolt, IconTarget, IconFlame, IconCheckCircle, IconBulb, IconRibbon, IconLeaderboard } from './Icons';
+import { formatTime, getRatingLabel, msUntilNextEtMidnight } from '../lib/game';
 import styles from './WinScreen.module.css';
 
+const RATING_ICONS = {
+  Flawless: IconTrophy,
+  'Clean Run': IconBolt,
+  'No Redraws': IconTarget,
+  Sharp: IconFlame,
+  Solid: IconCheckCircle,
+  'Got There': IconBulb,
+  Determined: IconRibbon,
+};
+
+// Puzzles unlock at midnight ET, not the viewer's local midnight.
 function getTimeToMidnight() {
-  const now = new Date();
-  const tomorrow = new Date(now);
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  tomorrow.setHours(0, 0, 0, 0);
-  const diff = tomorrow - now;
+  const diff = msUntilNextEtMidnight();
   return {
     hours: Math.floor(diff / 3600000),
     minutes: Math.floor((diff % 3600000) / 60000),
@@ -17,21 +25,7 @@ function getTimeToMidnight() {
 
 function pad(n) { return String(n).padStart(2, '0'); }
 
-function formatTime(s) {
-  return `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
-}
-
-function getRating(interference, seconds) {
-  if (interference === 0 && seconds < 60) return { Icon: IconTrophy, label: 'Flawless' };
-  if (interference === 0 && seconds < 180) return { Icon: IconBolt, label: 'Clean Run' };
-  if (interference === 0) return { Icon: IconTarget, label: 'No Redraws' };
-  if (interference <= 2 && seconds < 120) return { Icon: IconFlame, label: 'Sharp' };
-  if (interference <= 2) return { Icon: IconCheckCircle, label: 'Solid' };
-  if (interference <= 5) return { Icon: IconBulb, label: 'Got There' };
-  return { Icon: IconRibbon, label: 'Determined' };
-}
-
-export default function WinScreen({ puzzle, puzzleNumber, elapsedSeconds, interference, generateShareText, stats, winPct, onDismiss, onViewLeaderboard }) {
+export default function WinScreen({ puzzle, puzzleNumber, elapsedSeconds, interference, generateShareText, stats, onDismiss, onViewLeaderboard }) {
   const [copied, setCopied] = useState(false);
   const [countdown, setCountdown] = useState(getTimeToMidnight());
   const [showContent, setShowContent] = useState(false);
@@ -46,7 +40,8 @@ export default function WinScreen({ puzzle, puzzleNumber, elapsedSeconds, interf
     return () => clearInterval(interval);
   }, []);
 
-  const rating = getRating(interference, elapsedSeconds);
+  const ratingLabel = getRatingLabel(interference, elapsedSeconds);
+  const RatingIcon = RATING_ICONS[ratingLabel];
   const shareText = generateShareText();
 
   const handleShare = async () => {
@@ -85,8 +80,8 @@ export default function WinScreen({ puzzle, puzzleNumber, elapsedSeconds, interf
 
         <div className={styles.resultHeader}>
           <button className={styles.dismissBtn} onClick={onDismiss} aria-label="Close"><IconClose /></button>
-          <span className={styles.ratingEmoji}><rating.Icon /></span>
-          <h2 className={styles.title}>{rating.label}!</h2>
+          <span className={styles.ratingEmoji}><RatingIcon /></span>
+          <h2 className={styles.title}>{ratingLabel}!</h2>
           <p className={styles.subtitle}>Pathways #{puzzleNumber}, grid complete</p>
         </div>
 
@@ -113,8 +108,8 @@ export default function WinScreen({ puzzle, puzzleNumber, elapsedSeconds, interf
             <span className={styles.statLabel}>Played</span>
           </div>
           <div className={styles.statItem}>
-            <span className={styles.statValue}>{winPct}%</span>
-            <span className={styles.statLabel}>Win %</span>
+            <span className={styles.statValue}>{stats.bestTime == null ? '--:--' : formatTime(stats.bestTime)}</span>
+            <span className={styles.statLabel}>Best time</span>
           </div>
           <div className={styles.statItem}>
             <span className={styles.statValue}>{stats.currentStreak}</span>

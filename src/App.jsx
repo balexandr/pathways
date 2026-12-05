@@ -14,8 +14,18 @@ import { toLeaderboardScore } from './utils/leaderboardScore';
 import { fetchTodayBoard, findMyRow, wouldQualify } from './utils/leaderboard';
 import { IconCheckmark, IconShare, IconBolt, IconLeaderboard } from './components/Icons';
 import { recordHistory } from './lib/history';
+import { formatTime } from './lib/game';
 
 const HOW_TO_PLAY_KEY = 'pathways-how-to-play-seen';
+
+function Logo() {
+  return (
+    <h1 className={styles.logo}>
+      <GameLogo />
+      <span className={styles.logoText}>Pathways</span>
+    </h1>
+  );
+}
 
 export default function App() {
   const {
@@ -31,12 +41,13 @@ export default function App() {
     interference,
     recordInterference,
     gameStatus,
+    justWon,
     elapsedSeconds,
     timerRunning,
     generateShareText,
   } = useGameState();
 
-  const { stats, winPct, recordGame } = useStats();
+  const { stats, recordGame } = useStats(dateKey);
 
   const [showHowToPlay, setShowHowToPlay] = useState(false);
   const [showStats, setShowStats] = useState(false);
@@ -57,19 +68,24 @@ export default function App() {
     try { localStorage.setItem(HOW_TO_PLAY_KEY, '1'); } catch {}
   };
 
+  // A new day's board gets its own win screen.
+  useEffect(() => { setWinDismissed(false); }, [dateKey]);
+
+  // One-time win side effects. justWon is only true for a win made in this
+  // session, so reloading a solved board doesn't repeat them.
   useEffect(() => {
-    if (gameStatus === 'won') {
-      recordGame(dateKey, elapsedSeconds);
-      recordTodayShare('pathways', dateKey, generateShareText());
-      recordHistory('pathways', 'won', toLeaderboardScore(elapsedSeconds).scoreDisplay);
-    }
-  }, [gameStatus]);
+    if (!justWon) return;
+    recordGame(dateKey, elapsedSeconds);
+    recordTodayShare('pathways', dateKey, generateShareText());
+    recordHistory('pathways', 'won', toLeaderboardScore(elapsedSeconds).scoreDisplay);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [justWon]);
 
   // Auto-opens the leaderboard (initials prompt included) a beat after
   // a qualifying win, instead of making the player click "today's
   // leaderboard" to find out they made the cut.
   useEffect(() => {
-    if (gameStatus !== 'won') return;
+    if (!justWon) return;
     const t = setTimeout(() => {
       const pending = toLeaderboardScore(elapsedSeconds);
       fetchTodayBoard('pathways', dateKey).then((board) => {
@@ -82,7 +98,7 @@ export default function App() {
     }, 2000);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gameStatus]);
+  }, [justWon]);
 
   useEffect(() => {
     setShareAllCount(getCompletedTodayCount(dateKey));
@@ -113,13 +129,6 @@ export default function App() {
       <a href="https://noodlegames.co/privacy" target="_blank" rel="noopener noreferrer" className={styles.footerPrivacy}>Privacy Policy</a>
       <span className={styles.footerCopy}>© {currentYear} NoodleGames.co</span>
     </footer>
-  );
-
-  const Logo = () => (
-    <h1 className={styles.logo}>
-      <GameLogo />
-      <span className={styles.logoText}>Pathways</span>
-    </h1>
   );
 
   if (!initialized) return null;
@@ -206,14 +215,13 @@ export default function App() {
           interference={interference}
           generateShareText={generateShareText}
           stats={stats}
-          winPct={winPct}
           onDismiss={() => setWinDismissed(true)}
           onViewLeaderboard={() => setShowLeaderboard(true)}
         />
       )}
 
       {showHowToPlay && <HowToPlay onClose={dismissHowToPlay} />}
-      {showStats && <StatsScreen stats={stats} winPct={winPct} onClose={() => setShowStats(false)} />}
+      {showStats && <StatsScreen stats={stats} onClose={() => setShowStats(false)} />}
       {showLeaderboard && (
         <LeaderboardPanel
           dateKey={dateKey}
@@ -225,10 +233,4 @@ export default function App() {
       {footer}
     </div>
   );
-}
-
-function formatTime(s) {
-  const m = Math.floor(s / 60);
-  const sec = s % 60;
-  return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
 }

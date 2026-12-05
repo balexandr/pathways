@@ -1,53 +1,38 @@
 import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import puzzles from '../data/puzzles.json';
+import {
+  getTodayKey,
+  getPuzzleNumber,
+  remapLegacyColors,
+  emptyPaths,
+  buildDotColorMap,
+  buildCellOwner,
+  getCompletedColors,
+  isSolved,
+  buildShareText,
+  parseSavedState,
+  initialGameState,
+} from '../lib/game';
 
 const STORAGE_KEY = 'pathways-game-state';
-const EPOCH = '2026-07-27';
+const ROLLOVER_CHECK_MS = 15000;
 
-function getTodayKey() {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
-}
-
-function cellKey([r, c]) {
-  return `${r},${c}`;
-}
-
-function loadState(dateKey) {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const saved = JSON.parse(raw);
-    if (saved.dateKey !== dateKey) return null;
-    return saved;
-  } catch { return null; }
+function loadState(dateKey, puzzle) {
+  try { return parseSavedState(localStorage.getItem(STORAGE_KEY), dateKey, puzzle); } catch { return null; }
 }
 
 function saveState(state) {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
 }
 
-function emptyPaths(colors) {
-  const p = {};
-  for (const c of colors) p[c.id] = [];
-  return p;
-}
-
-function isColorComplete(color, path) {
-  if (!path || path.length < 2) return false;
-  const [d1, d2] = color.dots;
-  const first = path[0];
-  const last = path[path.length - 1];
-  const at = (pos, dot) => pos[0] === dot[0] && pos[1] === dot[1];
-  const startsAtDot = at(first, d1) || at(first, d2);
-  const endsAtDot = at(last, d1) || at(last, d2);
-  const notSameCell = !(first[0] === last[0] && first[1] === last[1]);
-  return startsAtDot && endsAtDot && notSameCell;
-}
-
 export function useGameState() {
-  const dateKey = getTodayKey();
-  const puzzle = puzzles[dateKey] || null;
-  const puzzleNumber = Math.floor((new Date(dateKey) - new Date(EPOCH)) / 86400000) + 1;
+  // liveKey tracks the real ET date; dateKey is the day the board on screen
+  // belongs to. They differ only for the instant between midnight and the
+  // load effect below swapping in the new day's board.
+  const [liveKey, setLiveKey] = useState(getTodayKey);
+  const [dateKey, setDateKey] = useState(liveKey);
+  const puzzle = useMemo(() => remapLegacyColors(puzzles[dateKey] || null), [dateKey]);
+  const puzzleNumber = getPuzzleNumber(dateKey);
 
   const [paths, setPathsState] = useState(() => (puzzle ? emptyPaths(puzzle.colors) : {}));
   const [gameStatus, setGameStatus] = useState('playing');
@@ -55,11 +40,18 @@ export function useGameState() {
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [timerRunning, setTimerRunning] = useState(false);
   const [initialized, setInitialized] = useState(false);
+  // True only when the win happened in this session (not restored from a
+  // save), so one-time win side effects don't repeat on reload.
+  const [justWon, setJustWon] = useState(false);
 
   const timerRef = useRef(null);
   const elapsedRef = useRef(0);
 
-  // Timer tick
+  useEffect(() => {
+    const id = setInterval(() => setLiveKey(getTodayKey()), ROLLOVER_CHECK_MS);
+    return () => clearInterval(id);
+  }, []);
+
   useEffect(() => {
     if (timerRunning) {
       timerRef.current = setInterval(() => {
@@ -72,73 +64,44 @@ export function useGameState() {
     return () => clearInterval(timerRef.current);
   }, [timerRunning]);
 
-  // Init
+  // Load the day's board (its save, or fresh) on mount and at each rollover.
   useEffect(() => {
-    if (!puzzle) { setInitialized(true); return; }
-
-    const saved = loadState(dateKey);
-    if (saved && saved.paths) {
-      setPathsState(saved.paths);
-      setGameStatus(saved.gameStatus || 'playing');
-      setInterference(saved.interference || 0);
-      elapsedRef.current = saved.elapsedSeconds || 0;
-      setElapsedSeconds(elapsedRef.current);
-      if ((saved.gameStatus || 'playing') === 'playing') setTimerRunning(true);
-    } else {
-      setTimerRunning(true);
+    const dayPuzzle = remapLegacyColors(puzzles[liveKey] || null);
+    setDateKey(liveKey);
+    setJustWon(false);
+    if (!dayPuzzle) {
+      setTimerRunning(false);
+      setInitialized(true);
+      return;
     }
+    const state = initialGameState(dayPuzzle, loadState(liveKey, dayPuzzle));
+    setPathsState(state.paths);
+    setGameStatus(state.gameStatus);
+    setInterference(state.interference);
+    elapsedRef.current = state.elapsedSeconds;
+    setElapsedSeconds(state.elapsedSeconds);
+    setTimerRunning(state.gameStatus === 'playing');
     setInitialized(true);
-  }, [dateKey]);
+  }, [liveKey]);
 
-  // Persist
   useEffect(() => {
     if (!initialized || !puzzle) return;
     saveState({ dateKey, paths, gameStatus, elapsedSeconds, interference });
-  }, [paths, gameStatus, elapsedSeconds, interference, initialized]);
+  }, [dateKey, paths, gameStatus, elapsedSeconds, interference, initialized]);
 
-  // Dot ownership lookup: cellKey -> colorId, for cells that are puzzle dots
-  const dotColorMap = useMemo(() => {
-    if (!puzzle) return {};
-    const map = {};
-    for (const c of puzzle.colors) {
-      for (const dot of c.dots) map[cellKey(dot)] = c.id;
-    }
-    return map;
-  }, [puzzle]);
-
-  // Which color currently owns each cell, derived from paths
-  const cellOwner = useMemo(() => {
-    const map = {};
-    for (const [colorId, path] of Object.entries(paths)) {
-      for (const pos of path) map[cellKey(pos)] = Number(colorId);
-    }
-    return map;
-  }, [paths]);
-
-  const filledCount = useMemo(
-    () => Object.values(paths).reduce((sum, p) => sum + p.length, 0),
-    [paths]
+  const dotColorMap = useMemo(() => (puzzle ? buildDotColorMap(puzzle.colors) : {}), [puzzle]);
+  const cellOwner = useMemo(() => buildCellOwner(paths), [paths]);
+  const completedColors = useMemo(
+    () => (puzzle ? getCompletedColors(puzzle.colors, paths) : new Set()),
+    [puzzle, paths]
   );
-
-  const completedColors = useMemo(() => {
-    if (!puzzle) return new Set();
-    const set = new Set();
-    for (const c of puzzle.colors) {
-      if (isColorComplete(c, paths[c.id])) set.add(c.id);
-    }
-    return set;
-  }, [puzzle, paths]);
-
-  const won = useMemo(() => {
-    if (!puzzle) return false;
-    if (filledCount !== puzzle.size * puzzle.size) return false;
-    return puzzle.colors.every((c) => completedColors.has(c.id));
-  }, [puzzle, filledCount, completedColors]);
+  const won = useMemo(() => !!puzzle && isSolved(puzzle, paths), [puzzle, paths]);
 
   useEffect(() => {
     if (won && gameStatus === 'playing') {
       setGameStatus('won');
       setTimerRunning(false);
+      setJustWon(true);
     }
   }, [won, gameStatus]);
 
@@ -147,19 +110,16 @@ export function useGameState() {
     setPathsState((prev) => (typeof updater === 'function' ? updater(prev) : updater));
   }, [gameStatus]);
 
-  // Called whenever a drag steals a non-dot cell out from under another
-  // color's existing pipe — used for the share card's "clean solve" badge.
+  // Counts each time a drag rips up another color's path (the "redraws"
+  // stat; zero earns the share card's "Clean" badge).
   const recordInterference = useCallback(() => {
     setInterference((n) => n + 1);
   }, []);
 
-  const generateShareText = useCallback(() => {
-    if (!puzzle) return '';
-    const mm = String(Math.floor(elapsedSeconds / 60)).padStart(2, '0');
-    const ss = String(elapsedSeconds % 60).padStart(2, '0');
-    const badge = interference === 0 ? '✨ Clean' : `🔁 ${interference} redraw${interference === 1 ? '' : 's'}`;
-    return `Pathways #${puzzleNumber} ⚡\n⏱ ${mm}:${ss}  •  ${badge}`;
-  }, [puzzle, elapsedSeconds, interference, puzzleNumber]);
+  const generateShareText = useCallback(
+    () => (puzzle ? buildShareText(puzzleNumber, elapsedSeconds, interference) : ''),
+    [puzzle, elapsedSeconds, interference, puzzleNumber]
+  );
 
   return {
     puzzle,
@@ -171,10 +131,10 @@ export function useGameState() {
     dotColorMap,
     cellOwner,
     completedColors,
-    filledCount,
     interference,
     recordInterference,
     gameStatus,
+    justWon,
     elapsedSeconds,
     timerRunning,
     generateShareText,

@@ -1,14 +1,10 @@
 import { IconClose } from './Icons';
+import { formatTime, formatTotalTime } from '../lib/game';
 import styles from './StatsScreen.module.css';
 
-function pad(n) { return String(n).padStart(2, '0'); }
-
-function formatTime(s) {
-  if (s === null || s === undefined) return '--:--';
-  return `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
-}
-
-export default function StatsScreen({ stats, winPct, onClose }) {
+// Pathways has no fail state (every game played is a win), so the grid
+// shows best time instead of a win rate that could only ever read 100%.
+export default function StatsScreen({ stats, onClose }) {
   return (
     <div className={styles.overlay} onClick={onClose}>
       <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
@@ -23,8 +19,8 @@ export default function StatsScreen({ stats, winPct, onClose }) {
             <span className={styles.statLabel}>Played</span>
           </div>
           <div className={styles.statItem}>
-            <span className={styles.statValue}>{winPct}%</span>
-            <span className={styles.statLabel}>Win rate</span>
+            <span className={styles.statValue}>{stats.bestTime == null ? '--:--' : formatTime(stats.bestTime)}</span>
+            <span className={styles.statLabel}>Best time</span>
           </div>
           <div className={styles.statItem}>
             <span className={styles.statValue}>{stats.currentStreak}</span>
@@ -38,8 +34,8 @@ export default function StatsScreen({ stats, winPct, onClose }) {
 
         <div className={styles.timeStats}>
           <div className={styles.timeItem}>
-            <span className={styles.timeLabel}>Best time</span>
-            <span className={styles.timeValue}>{formatTime(stats.bestTime)}</span>
+            <span className={styles.timeLabel}>Total time</span>
+            <span className={styles.timeValue}>{formatTotalTime(stats.totalTime)}</span>
           </div>
           <div className={styles.timeDivider} />
           <div className={styles.timeItem}>

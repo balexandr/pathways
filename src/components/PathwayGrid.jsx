@@ -1,13 +1,6 @@
 import { useRef, useCallback, useEffect } from 'react';
+import { cellKey, stepPath } from '../lib/game';
 import styles from './PathwayGrid.module.css';
-
-function isAdjacent([r1, c1], [r2, c2]) {
-  return Math.abs(r1 - r2) + Math.abs(c1 - c2) === 1;
-}
-
-function cellKey([r, c]) {
-  return `${r},${c}`;
-}
 
 export default function PathwayGrid({
   puzzle,
@@ -36,8 +29,13 @@ export default function PathwayGrid({
     return [parseInt(cell.dataset.row), parseInt(cell.dataset.col)];
   }, []);
 
-  const handlePointerDown = useCallback((e, r, c) => {
+  // Pressing a dot starts (or restarts) that color's path from it.
+  const handlePointerDown = useCallback((e) => {
     if (won) return;
+    const cell = e.target.closest('[data-row]');
+    if (!cell) return;
+    const r = parseInt(cell.dataset.row);
+    const c = parseInt(cell.dataset.col);
     const colorId = dotColorMap[cellKey([r, c])];
     if (colorId === undefined) return;
     e.preventDefault();
@@ -52,40 +50,10 @@ export default function PathwayGrid({
     const clientY = e.touches ? e.touches[0].clientY : e.clientY;
     const pos = cellFromPoint(clientX, clientY);
     if (!pos) return;
-    const [r, c] = pos;
-    const { colorId } = drawingRef.current;
-    const path = paths[colorId] || [];
-    if (path.length === 0) return;
-
-    const last = path[path.length - 1];
-    if (last[0] === r && last[1] === c) return;
-
-    // Stepping back onto the second-to-last cell shrinks the path — lets
-    // the player retrace without penalty, same forgiving feel as Chain Link.
-    if (path.length >= 2) {
-      const secondLast = path[path.length - 2];
-      if (secondLast[0] === r && secondLast[1] === c) {
-        onPathsChange({ ...paths, [colorId]: path.slice(0, -1) });
-        return;
-      }
-    }
-
-    if (!isAdjacent(last, [r, c])) return;
-
-    const k = cellKey([r, c]);
-    const targetDotColor = dotColorMap[k];
-    if (targetDotColor !== undefined && targetDotColor !== colorId) return; // another color's dot — hard blocked
-
-    const ownSet = new Set(path.map(cellKey));
-    if (ownSet.has(k)) return;
-
-    const next = { ...paths, [colorId]: [...path, [r, c]] };
-    const owner = cellOwner[k];
-    if (owner !== undefined && owner !== colorId) {
-      next[owner] = []; // steal: ripping up another color's pipe
-      onInterference();
-    }
-    onPathsChange(next);
+    const result = stepPath(paths, drawingRef.current.colorId, pos, dotColorMap, cellOwner);
+    if (!result) return;
+    if (result.stole) onInterference();
+    onPathsChange(result.paths);
   }, [won, paths, cellOwner, dotColorMap, cellFromPoint, onPathsChange, onInterference]);
 
   const handlePointerUp = useCallback(() => {
@@ -115,14 +83,8 @@ export default function PathwayGrid({
         className={styles.gridWrap}
         ref={gridRef}
         style={{ '--size': size }}
-        onMouseDown={(e) => {
-          const cell = e.target.closest('[data-row]');
-          if (cell) handlePointerDown(e, parseInt(cell.dataset.row), parseInt(cell.dataset.col));
-        }}
-        onTouchStart={(e) => {
-          const cell = e.target.closest('[data-row]');
-          if (cell) handlePointerDown(e, parseInt(cell.dataset.row), parseInt(cell.dataset.col));
-        }}
+        onMouseDown={handlePointerDown}
+        onTouchStart={handlePointerDown}
       >
         <svg className={styles.pathSvg} aria-hidden="true">
           {colors.map((color) => {

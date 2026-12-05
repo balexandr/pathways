@@ -1,19 +1,18 @@
 import { IconDrag, IconGridFill, IconReroute, IconBolt } from './Icons';
 import styles from './HowToPlay.module.css';
+import { HOW_TO_PLAY_EXAMPLE } from '../lib/howToPlayExample';
+import { cellKey, buildCellOwner, buildDotColorMap } from '../lib/game';
 
-const BLUE = '#3b82f6';
-const ORANGE = '#f97316';
-
-// A tiny fully-solved 3×3 example: which color owns each cell.
-const EXAMPLE = [
-  [BLUE, BLUE, BLUE],
-  [ORANGE, ORANGE, BLUE],
-  [ORANGE, ORANGE, BLUE],
-];
-const EXAMPLE_DOTS = {
-  '0,0': BLUE, '0,2': BLUE,
-  '1,0': ORANGE, '2,1': ORANGE,
-};
+const { puzzle: EXAMPLE, solution: EXAMPLE_SOLUTION } = HOW_TO_PLAY_EXAMPLE;
+const EXAMPLE_HEX = Object.fromEntries(EXAMPLE.colors.map((c) => [c.id, c.hex]));
+const EXAMPLE_OWNER = buildCellOwner(EXAMPLE_SOLUTION);
+const EXAMPLE_DOTS = buildDotColorMap(EXAMPLE.colors);
+const EXAMPLE_ROWS = Array.from({ length: EXAMPLE.size }, (_, r) =>
+  Array.from({ length: EXAMPLE.size }, (_, c) => ({
+    color: EXAMPLE_HEX[EXAMPLE_OWNER[cellKey([r, c])]],
+    dotColor: EXAMPLE_HEX[EXAMPLE_DOTS[cellKey([r, c])]],
+  }))
+);
 
 export default function HowToPlay({ onClose }) {
   return (
@@ -56,16 +55,13 @@ export default function HowToPlay({ onClose }) {
         <div className={styles.example}>
           <p className={styles.exampleLabel}>Solved example</p>
           <div className={styles.exampleGrid}>
-            {EXAMPLE.map((row, r) => (
+            {EXAMPLE_ROWS.map((row, r) => (
               <div key={r} className={styles.exRow}>
-                {row.map((color, c) => {
-                  const dotColor = EXAMPLE_DOTS[`${r},${c}`];
-                  return (
-                    <span key={c} className={styles.exCell} style={{ background: `${color}33`, borderColor: `${color}66` }}>
-                      {dotColor && <span className={styles.exDot} style={{ background: dotColor }} />}
-                    </span>
-                  );
-                })}
+                {row.map(({ color, dotColor }, c) => (
+                  <span key={c} className={styles.exCell} style={{ background: `${color}33`, borderColor: `${color}66` }}>
+                    {dotColor && <span className={styles.exDot} style={{ background: dotColor }} />}
+                  </span>
+                ))}
               </div>
             ))}
           </div>

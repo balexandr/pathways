@@ -1,65 +1,36 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
+import { parseStats, applyWin, expireStreak } from '../lib/stats';
 
 const STATS_KEY = 'pathways-stats';
 
-function getDefaultStats() {
-  return {
-    gamesPlayed: 0,
-    gamesWon: 0,
-    currentStreak: 0,
-    maxStreak: 0,
-    bestTime: null,
-    totalTime: 0,
-    lastCompletedDate: null,
-  };
-}
-
 function loadStats() {
-  try {
-    const raw = localStorage.getItem(STATS_KEY);
-    if (!raw) return getDefaultStats();
-    return { ...getDefaultStats(), ...JSON.parse(raw) };
-  } catch { return getDefaultStats(); }
+  try { return parseStats(localStorage.getItem(STATS_KEY)); } catch { return parseStats(null); }
 }
 
 function saveStats(stats) {
   try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch {}
 }
 
-function isConsecutiveDay(dateA, dateB) {
-  if (!dateA || !dateB) return false;
-  const diff = Math.abs(new Date(dateB) - new Date(dateA));
-  return diff >= 86400000 && diff < 172800000;
-}
-
-export function useStats() {
+// todayKey is the current ET date key; a streak whose last win is older
+// than yesterday is zeroed (and saved) on load and at each day rollover.
+export function useStats(todayKey) {
   const [stats, setStats] = useState(loadStats);
+
+  useEffect(() => {
+    setStats((prev) => {
+      const next = expireStreak(prev, todayKey);
+      if (next !== prev) saveStats(next);
+      return next;
+    });
+  }, [todayKey]);
 
   const recordGame = useCallback((dateKey, elapsedSeconds) => {
     setStats((prev) => {
-      if (prev.lastCompletedDate === dateKey) return prev;
-      const next = { ...prev };
-      next.gamesPlayed += 1;
-      next.gamesWon += 1;
-      next.totalTime += elapsedSeconds;
-      next.lastCompletedDate = dateKey;
-      if (next.bestTime === null || elapsedSeconds < next.bestTime) {
-        next.bestTime = elapsedSeconds;
-      }
-      if (isConsecutiveDay(prev.lastCompletedDate, dateKey) || prev.gamesPlayed === 0) {
-        next.currentStreak = prev.currentStreak + 1;
-      } else {
-        next.currentStreak = 1;
-      }
-      next.maxStreak = Math.max(next.maxStreak, next.currentStreak);
-      saveStats(next);
+      const next = applyWin(prev, dateKey, elapsedSeconds);
+      if (next !== prev) saveStats(next);
       return next;
     });
   }, []);
 
-  const winPct = stats.gamesPlayed > 0
-    ? Math.round((stats.gamesWon / stats.gamesPlayed) * 100)
-    : 0;
-
-  return { stats, winPct, recordGame };
+  return { stats, recordGame };
 }
