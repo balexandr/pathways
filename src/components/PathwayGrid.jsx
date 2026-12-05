@@ -78,9 +78,9 @@ export default function PathwayGrid({
   const cellSize = 100 / size;
 
   return (
-    <div className={styles.boardFrame}>
+    <div className={styles.boardFrame} data-board>
       <div
-        className={styles.gridWrap}
+        className={`${styles.gridWrap} ${won ? styles.won : ''}`}
         ref={gridRef}
         style={{ '--size': size }}
         onMouseDown={handlePointerDown}
@@ -135,7 +135,7 @@ export default function PathwayGrid({
                 <div
                   key={k}
                   className={`${styles.cell} ${owner ? styles.cellFilled : ''}`}
-                  style={cellStyle}
+                  style={{ ...cellStyle, '--d': `${(r + c) * 35}ms` }}
                   data-row={r}
                   data-col={c}
                 >

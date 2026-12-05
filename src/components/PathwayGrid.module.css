@@ -93,7 +93,7 @@
 }
 
 .cellFilled {
-  animation: cellPop 0.16s ease both;
+  animation: cellPop 0.26s var(--ease-out) both;
 }
 
 /* ── Dot marker ─────────────────────────────────────────────────── */
@@ -133,4 +133,18 @@
 @keyframes dotGlow {
   0%, 100% { transform: scale(1); }
   50%       { transform: scale(1.2); }
+}
+
+/* ── Motion: diagonal light wave on solve. Scale only (no translate) so
+   cells stay under the SVG path lines. ── */
+.won .cell { animation: winWave 0.6s var(--ease-spring) both; animation-delay: var(--d); }
+
+@keyframes winWave {
+  0% { transform: none; }
+  40% { transform: scale(1.1); filter: brightness(1.6); }
+  100% { transform: none; filter: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .won .cell, .cellFilled { animation: none; }
 }
