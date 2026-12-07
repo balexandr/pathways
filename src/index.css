@@ -13,8 +13,9 @@
   --surface-hover: #1a2e28;
   --text: #e4f5ec;
   --text-secondary: #9bc2b0;
-  --text-dim: #4c6b5d;
+  --text-dim: #779285;
   --accent: #3b82f6;
+  --on-accent: #0a1410;
   --accent-hover: #60a5fa;
   --correct: #4ade80;
   --border: rgba(154, 224, 191, 0.09);
@@ -106,4 +107,16 @@ input, textarea, [contenteditable] {
 }
 #root {
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+/* ── Accessibility (shared, see noodle_games/ACCESSIBILITY.md) ── */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+footer a,
+footer button {
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
 }
