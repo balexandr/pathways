@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { IconClose, IconCheckmark, IconShare, IconTrophy, IconBolt, IconTarget, IconFlame, IconCheckCircle, IconBulb, IconRibbon, IconLeaderboard } from './Icons';
 import { formatTime, getRatingLabel, msUntilNextEtMidnight } from '../lib/game';
 import styles from './WinScreen.module.css';
+import { withLink } from '../utils/shareLink';
 
 const RATING_ICONS = {
   Flawless: IconTrophy,
@@ -46,12 +47,12 @@ export default function WinScreen({ puzzle, puzzleNumber, elapsedSeconds, interf
 
   const handleShare = async () => {
     if (navigator.share) {
-      try { await navigator.share({ text: shareText }); return; } catch {}
+      try { await navigator.share({ text: withLink(shareText) }); return; } catch {}
     }
-    try { await navigator.clipboard.writeText(shareText); }
+    try { await navigator.clipboard.writeText(withLink(shareText)); }
     catch {
       const ta = document.createElement('textarea');
-      ta.value = shareText;
+      ta.value = withLink(shareText);
       ta.style.cssText = 'position:fixed;opacity:0';
       document.body.appendChild(ta);
       ta.select();
