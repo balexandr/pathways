@@ -3,6 +3,7 @@ import { IconClose, IconCheckmark, IconShare, IconTrophy, IconBolt, IconTarget, 
 import { formatTime, getRatingLabel, msUntilNextEtMidnight } from '../lib/game';
 import styles from './WinScreen.module.css';
 import { withLink } from '../utils/shareLink';
+import PlayNext from './PlayNext';
 
 const RATING_ICONS = {
   Flawless: IconTrophy,
@@ -130,6 +131,7 @@ export default function WinScreen({ puzzle, puzzleNumber, elapsedSeconds, interf
           <IconLeaderboard size={16} /> View today's leaderboard
         </button>
 
+        <PlayNext current="pathways" />
         <div className={styles.countdown}>
           <span className={styles.countdownLabel}>Next puzzle in</span>
           <span className={styles.countdownTime}>
